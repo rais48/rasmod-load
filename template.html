@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rasmodium — Loading</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #03060A;
+    color: #B2B5B8;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* =========================================================
+     GTA-СТИЛЬ: полноэкранная смена локаций (фоны из fon/)
+     + передний план с персонажами (guys/) + кинематографичная
+     виньетка и бренд Rasmodium.
+     ========================================================= */
+
+  /* --- Слой 0: слайд-шоу фоновых локаций --- */
+  .bgslides { position: fixed; inset: 0; z-index: 0; background: #03060A; }
+  .slide {
+    position: absolute; inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    transform: scale(1.04);
+    animation: drift 26s ease-in-out infinite alternate;
+  }
+  .slide.active { opacity: 1; }
+  @keyframes drift {
+    from { transform: scale(1.04); }
+    to   { transform: scale(1.12); }
+  }
+
+  /* --- Слой 1: фирменный фиолетовый оттенок бренда --- */
+  .tint {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 82% 22%, rgba(110,70,255,0.16) 0%, rgba(110,70,255,0.04) 38%, transparent 62%),
+      linear-gradient(180deg, rgba(3,6,10,0.20) 0%, transparent 22%, transparent 70%, rgba(3,6,10,0.30) 100%);
+  }
+
+  /* --- Слой 2: виньетка (затемнение углов, кинематографично) --- */
+  .vignette {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse 75% 75% at 50% 48%, transparent 52%, rgba(0,0,0,0.60) 100%);
+  }
+
+  /* --- Слой 3: передний план — один персонаж крупным планом (guys/) --- */
+  .fguys {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .guy-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    display: flex;
+    align-items: flex-end;          /* персонаж стоит у нижнего края */
+    justify-content: center;
+  }
+  .guy-layer.active { opacity: 1; }
+  .guy {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: contain;            /* заполняет экран целиком, без обрезки */
+    object-position: center bottom;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    filter: drop-shadow(0 26px 34px rgba(0,0,0,0.55));
+    animation: float 7s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+
+  /* --- Затемнение зон текста, чтобы бренд/прогресс читались поверх персонажа --- */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(3,6,10,0.70) 0%, rgba(3,6,10,0.20) 38%, transparent 68%),
+      linear-gradient(0deg, rgba(3,6,10,0.82) 0%, transparent 30%);
+  }
+
+  /* --- Слой 4: текст (бренд, советы, прогресс) --- */
+  header { position: fixed; left: 10.5%; top: 7%; z-index: 4; }
+  h1 {
+    font-size: clamp(52px, 8.5vw, 104px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: #F5F6F7;
+    text-shadow: 0 4px 26px rgba(0,0,0,0.6);
+  }
+  h1 .accent { color: #6E46FF; }
+
+  #splash {
+    margin-top: 10px;
+    font-size: clamp(11px, 1.3vw, 15px);
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #C9CBD0;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.7);
+  }
+
+  .server { margin-top: 34px; }
+  #serverName {
+    font-size: clamp(16px, 1.8vw, 21px);
+    font-weight: 700;
+    color: #F5F6F7;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.7);
+  }
+  #serverMeta {
+    margin-top: 5px;
+    font-size: clamp(10px, 1.1vw, 13px);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #C9CBD0;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+  }
+  #serverUrl {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #9B7BFF;
+    display: none;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+  }
+
+  /* --- Нижний блок: совет, статус, прогресс --- */
+  .bottom {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: clamp(96px, 12vh, 140px); /* запас под нативный UI загрузки GMod снизу */
+    padding: 0 10.5% 16px;
+    z-index: 4;
+  }
+  #tip {
+    font-size: clamp(11px, 1.2vw, 14px);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #C9CBD0;
+    margin-bottom: 10px;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+    transition: opacity 0.5s ease;
+  }
+  #tip b { color: #9B7BFF; font-weight: 700; }
+  #status {
+    font-size: clamp(14px, 1.6vw, 18px);
+    font-weight: 500;
+    color: #F5F6F7;
+    margin-bottom: 12px;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.85);
+  }
+  .bar {
+    height: 6px;
+    background: rgba(255,255,255,0.10);
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.6);
+  }
+  #fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #6E46FF, #9B7BFF);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+    position: relative;
+  }
+  #fill::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+    animation: shimmer 1.8s linear infinite;
+  }
+  @keyframes shimmer {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(100%); }
+  }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 9px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #C9CBD0;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+  }
+  #pct { color: #F5F6F7; font-weight: 700; }
+
+  /* --- Кнопка музыки --- */
+  #muteBtn {
+    position: fixed;
+    top: 22px; right: 24px;
+    z-index: 5;
+    background: rgba(3,6,10,0.35);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #E6E7EA;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    padding: 9px 15px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  #muteBtn:hover { color: #F5F6F7; border-color: rgba(110,70,255,0.7); background: rgba(110,70,255,0.18); }
+</style>
+</head>
+<body>
+
+  <!-- Слой 0: слайд-шоу локаций (заполняется из fon/) -->
+  <div class="bgslides" id="bgslides"></div>
+  <!-- Слой 1: фирменный оттенок -->
+  <div class="tint"></div>
+  <!-- Слой 2: виньетка -->
+  <div class="vignette"></div>
+  <!-- Слой 3: персонажи переднего плана (заполняется из guys/) -->
+  <div class="fguys" id="fguys"></div>
+  <!-- Слой 3.5: затемнение под текст -->
+  <div class="scrim"></div>
+
+  <header>
+    <h1><span class="accent">Ras</span>modium</h1>
+    <div id="splash"></div>
+    <div class="server">
+      <div id="serverName">Rasmodium</div>
+      <div id="serverMeta">Connecting...</div>
+      <div id="serverUrl"></div>
+    </div>
+  </header>
+
+  <div class="bottom">
+    <div id="tip"></div>
+    <div id="status">Connecting to server...</div>
+    <div class="bar"><div id="fill"></div></div>
+    <div class="bar-meta">
+      <span id="files"></span>
+      <span id="pct">0%</span>
+    </div>
+  </div>
+
+  <button id="muteBtn">&#9834; MUSIC: ON</button>
+
+  <!--
+    ФОНЫ И ПЕРСОНАЖИ ПЕРЕДНЕГО ПЛАНА:
+    - fon/*.jpg  — локации для слайд-шоу на фоне (как в GTA).
+    - guys/*.png — персонажи для переднего плана (как протагонисты GTA).
+                   Прозрачность вырезается в браузере автоматически, а
+                   показываются они ПО ОДНОМУ, крупным планом, сменяясь
+                   вместе с фоном. Просто кидай новый PNG в папку guys/ —
+                   он появится в случайной очереди показа.
+    Списки BACKGROUNDS и CHARACTERS ниже в <script> можно править вручную.
+    music.mp3 лежит рядом — музыка подхватится сама. Громкость: VOLUME = 0.4.
+  -->
+  <audio id="bgm" loop preload="auto" playsinline autoplay></audio>
+
+<script>
+  // ---------- Списки ассетов ----------
+  // Фоны: локации для слайд-шоу (порядок = очередь показа).
+  var BACKGROUNDS = [
+    'fon/b1.jpg', 'fon/b2.jpg', 'fon/b3.jpg', 'fon/b4.jpg',
+    'fon/b5.jpg', 'fon/b6.jpg', 'fon/b7.jpg', 'fon/b8.jpg'
+  ];
+  // Персонажи переднего плана: прозрачные PNG из папки guys/.
+  var CHARACTERS = [
+    'guys/1rm.png', 'guys/2di.png', 'guys/dil3.png',
+    'guys/sen5.png', 'guys/zig4.png'
+  ];
+
+  // Настройки
+  var BG_INTERVAL = 5200; // мс между сменой сцены (фон + персонаж вместе)
+
+  // Cache-busting: версия ассетов. При деплое через GitHub Actions сюда
+  // подставляется SHA коммита (см. .github/workflows/pages.yml). Если выкладываешь
+  // вручную — меняй значение после каждой правки, иначе игроки увидят
+  // закэшированную старую версию. Пустая строка = без версии.
+  var ASSET_VER = '__COMMIT__';
+  function asset(url) {
+    // data:-URI (вшитые картинки) не трогаем — версия им не нужна
+    if (!ASSET_VER || url.indexOf('data:') === 0) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + ASSET_VER;
+  }
+
+  // ---------- Случайный сплэш (тот же список, что в меню) ----------
+  var splashes = [
+    "HELL IS NEAR",
+    "I WISH YOU GOOD HEALTH, JASON STATHAM"
+  ];
+  document.getElementById('splash').textContent =
+    splashes[Math.floor(Math.random() * splashes.length)];
+
+  // ---------- Сменяющиеся советы ----------
+  var tips = [
+    "THE CAKE IS A LIE",
+    "PRESS M TO MUTE THE MUSIC",
+    "CHECK THE DISCORD FOR UPDATES",
+    "THE TRAITOR WAS KILLED",
+    "HOP ON RASMODIUM",
+    "STAY HYDRATED, JASON STATHAM",
+    "ALSO TRY MODDED HOMICIDE 2"
+  ];
+  var tipEl = document.getElementById('tip');
+  var tipIndex = 0;
+  function showTip() {
+    tipEl.style.opacity = 0;
+    setTimeout(function () {
+      tipEl.innerHTML = "<b>TIP:</b> " + tips[tipIndex];
+      tipEl.style.opacity = 1;
+      tipIndex = (tipIndex + 1) % tips.length;
+    }, 500);
+  }
+  showTip();
+  setInterval(showTip, 6000);
+
+  // =========================================================
+  //  СЛУЧАЙНЫЙ ПОРЯДОК — каждый раз новая последовательность
+  // =========================================================
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  var bgSeq  = shuffle(BACKGROUNDS);   // перемешанный порядок локаций
+  var guySeq = shuffle(CHARACTERS);    // перемешанный порядок персонажей
+
+  // ---------- Авто-вырезка прозрачной области персонажа ----------
+  function autoCrop(src) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) { resolve(src); return; }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        var data;
+        try { data = ctx.getImageData(0, 0, w, h).data; }
+        catch (e) { resolve(src); return; }
+        var minX = w, minY = h, maxX = -1, maxY = -1;
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            if (data[(y * w + x) * 4 + 3] > 8) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < 0) { resolve(src); return; }
+        var pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.03) + 4;
+        minX = Math.max(0, minX - pad);
+        minY = Math.max(0, minY - pad);
+        maxX = Math.min(w - 1, maxX + pad);
+        maxY = Math.min(h - 1, maxY + pad);
+        var cw = maxX - minX + 1, ch = maxY - minY + 1;
+        var oc = document.createElement('canvas');
+        oc.width = cw; oc.height = ch;
+        oc.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+        try { resolve(oc.toDataURL('image/png')); }
+        catch (e) { resolve(src); }
+      };
+      img.onerror = function () { resolve(src); };
+      img.src = src;
+    });
+  }
+
+  // =========================================================
+  //  СЦЕНА: фон-локация + ОДИН персонаж крупным планом.
+  //  Меняются вместе: одна «смена» = новый фон + новый герой.
+  // =========================================================
+  (function buildScene() {
+    // --- Фон ---
+    var bgHost = document.getElementById('bgslides');
+    bgSeq.forEach(function (src, i) {
+      var s = document.createElement('div');
+      s.className = 'slide' + (i === 0 ? ' active' : '');
+      s.style.backgroundImage = "url('" + asset(src) + "')";
+      bgHost.appendChild(s);
+    });
+    var bgSlides = bgHost.querySelectorAll('.slide');
+
+    // --- Передний план: по одному персонажу слоями (кросс-фейд) ---
+    var guyHost = document.getElementById('fguys');
+    var guyLayers = [];
+    guySeq.forEach(function (src, i) {
+      var layer = document.createElement('div');
+      layer.className = 'guy-layer' + (i === 0 ? ' active' : '');
+      var img = document.createElement('img');
+      img.className = 'guy';
+      img.alt = '';
+      img.draggable = false;
+      layer.appendChild(img);
+      guyHost.appendChild(layer);
+      guyLayers.push(layer);
+      autoCrop(asset(src)).then(function (url) {
+        img.onload = function () { img.style.opacity = '1'; };
+        img.src = url;
+      });
+    });
+
+    // --- Единый таймер смены сцены (фон и герой переключаются синхронно) ---
+    if (bgSlides.length > 1 || guyLayers.length > 1) {
+      var bi = 0, gi = 0;
+      setInterval(function () {
+        if (bgSlides.length > 1) {
+          bgSlides[bi].classList.remove('active');
+          bi = (bi + 1) % bgSlides.length;
+          bgSlides[bi].classList.add('active');
+        }
+        if (guyLayers.length > 1) {
+          guyLayers[gi].classList.remove('active');
+          gi = (gi + 1) % guyLayers.length;
+          guyLayers[gi].classList.add('active');
+        }
+      }, BG_INTERVAL);
+    }
+  })();
+
+  // =========================================================
+  //  Garry's Mod Loading API
+  // =========================================================
+  var fillEl    = document.getElementById('fill');
+  var pctEl     = document.getElementById('pct');
+  var filesEl   = document.getElementById('files');
+  var statusEl  = document.getElementById('status');
+  var nameEl    = document.getElementById('serverName');
+  var metaEl    = document.getElementById('serverMeta');
+  var urlEl     = document.getElementById('serverUrl');
+
+  var filesTotal = 0, filesNeeded = 0;
+  var mapName = "", gamemodeName = "";
+  var apiCalled = false;
+
+  function markApi() { apiCalled = true; }
+
+  function updateMeta() {
+    var parts = [];
+    if (mapName) parts.push(mapName);
+    if (gamemodeName) parts.push(gamemodeName);
+    metaEl.textContent = parts.length ? parts.join("  •  ") : "Connecting...";
+  }
+
+  function updateProgress() {
+    var p = 0;
+    if (filesTotal > 0) {
+      p = Math.round((filesTotal - filesNeeded) / filesTotal * 100);
+      filesEl.textContent = "FILES: " + (filesTotal - filesNeeded) + " / " + filesTotal;
+    } else {
+      filesEl.textContent = "";
+    }
+    fillEl.style.width = p + "%";
+    pctEl.textContent = p + "%";
+  }
+
+  window.SetStatusChanged = function (status) {
+    markApi();
+    statusEl.textContent = status;
+  };
+  window.SetFilesTotal = function (total) {
+    markApi();
+    filesTotal = total;
+    updateProgress();
+  };
+  window.SetFilesNeeded = function (needed) {
+    markApi();
+    filesNeeded = needed;
+    updateProgress();
+  };
+  window.SetServerName = function (name) {
+    markApi();
+    nameEl.textContent = name;
+  };
+  window.SetServerURL = function (url) {
+    markApi();
+    urlEl.textContent = url;
+    urlEl.style.display = url ? "block" : "none";
+  };
+  window.SetMapName = function (map) {
+    markApi();
+    mapName = map;
+    updateMeta();
+  };
+  window.SetGamemodeName = function (gm) {
+    markApi();
+    gamemodeName = gm;
+    updateMeta();
+  };
+
+  // ---------- Демо-прогресс для проверки в обычном браузере ----------
+  // В игре GMod сразу вызывает API выше, поэтому демо не запустится.
+  setTimeout(function () {
+    if (apiCalled) return;
+    var p = 0;
+    var iv = setInterval(function () {
+      p += Math.random() * 4;
+      if (p >= 100) { p = 100; clearInterval(iv); }
+      fillEl.style.width = p + "%";
+      pctEl.textContent = Math.floor(p) + "%";
+    }, 120);
+  }, 4000);
+
+  // =========================================================
+  //  Фоновая музыка
+  // =========================================================
+  (function () {
+    var bgm = document.getElementById('bgm');
+    var muteBtn = document.getElementById('muteBtn');
+
+    var VOLUME = 0.4;                // громкость: 0.0 — 1.0
+    var TRACKS = [                   // порядок поиска файла — первый найденный играет
+      'music.mp3',
+      'music/music.mp3',
+      'music/GTA_V.mp3',
+      'music.ogg',
+      'music/GTA_V.ogg'
+    ];
+
+    var track = 0;
+    var mutedByUser = false;
+    var started = false;             // трек реально заиграл хотя бы раз
+    var unlockBound = false;
+
+    bgm.volume = VOLUME;
+    bgm.loop = true;
+
+    function setLabel(html, disabled) {
+      muteBtn.innerHTML = html;
+      muteBtn.disabled = !!disabled;
+      muteBtn.style.opacity = disabled ? '0.45' : '';
+      muteBtn.style.cursor = disabled ? 'default' : 'pointer';
+    }
+
+    function refreshLabel() {
+      if (!started && bgm.paused) {
+        setLabel('&#9834; MUSIC: TAP TO START');
+      } else {
+        setLabel(bgm.muted || mutedByUser ? '&#9834; MUSIC: OFF' : '&#9834; MUSIC: ON');
+      }
+    }
+
+    function play() {
+      if (mutedByUser || !bgm.src) return;
+      bgm.muted = false;
+      var p = bgm.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          started = true;
+          refreshLabel();
+        })['catch'](function () {
+          // Браузер ждёт взаимодействия со страницей — включим по первому клику/клавише.
+          bindUnlock();
+          refreshLabel();
+        });
+      } else {
+        // Старые движки (например, встроенный браузер GMod) не возвращают Promise.
+        setTimeout(function () {
+          if (!bgm.paused) { started = true; refreshLabel(); }
+          else bindUnlock();
+        }, 300);
+      }
+    }
+
+    // Снимаем блокировку автоплея по первому жесту пользователя.
+    function bindUnlock() {
+      if (unlockBound) return;
+      unlockBound = true;
+      var evs = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click'];
+      function onFirst() {
+        for (var i = 0; i < evs.length; i++) {
+          document.removeEventListener(evs[i], onFirst, true);
+        }
+        unlockBound = false;
+        play();
+      }
+      for (var i = 0; i < evs.length; i++) {
+        document.addEventListener(evs[i], onFirst, true);
+      }
+    }
+
+    function loadTrack() {
+      if (track >= TRACKS.length) {
+        setLabel('&#9834; NO MUSIC FILE', true);
+        if (window.console && console.warn) {
+          console.warn('[Rasmodium] Аудиофайл не найден. Положи music.mp3 рядом с index.html. Искал: ' +
+                       TRACKS.join(', '));
+        }
+        return;
+      }
+      bgm.src = asset(TRACKS[track]);
+      try { bgm.load(); } catch (e) {}
+      play();
+    }
+
+    bgm.addEventListener('error', function () {
+      track++;
+      loadTrack();
+    });
+    var readyEvents = ['canplay', 'canplaythrough', 'loadeddata'];
+    for (var r = 0; r < readyEvents.length; r++) {
+      bgm.addEventListener(readyEvents[r], play);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) play();
+    });
+    window.addEventListener('focus', play);
+
+    loadTrack();
+
+    // Повторные попытки: некоторые браузеры разрешают звук чуть позже загрузки страницы.
+    var retries = [0, 250, 1000, 2500, 5000];
+    for (var t = 0; t < retries.length; t++) {
+      setTimeout(play, retries[t]);
+    }
+    setInterval(function () {
+      if (!started && bgm.paused) play();
+    }, 4000);
+
+    // Кнопка и клавиша M: включить / выключить звук.
+    function toggle() {
+      if (bgm.paused) {          // музыка ещё не звучит — этот клик и есть жест пользователя
+        mutedByUser = false;
+        bgm.muted = false;
+        play();
+        return;
+      }
+      mutedByUser = !mutedByUser;
+      bgm.muted = mutedByUser;
+      refreshLabel();
+    }
+
+    muteBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggle();
+    });
+    document.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k === 'm' || k === 'M' || k === 'ь' || k === 'Ь' || e.keyCode === 77) toggle();
+    });
+
+    refreshLabel();
+  })();
+</script>
+</body>
+</html>
