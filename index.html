@@ -148,8 +148,9 @@
   /* --- Нижний блок: совет, статус, прогресс --- */
   .bottom {
     position: fixed;
-    left: 0; right: 0; bottom: 0;
-    padding: 0 10.5% 28px;
+    left: 0; right: 0;
+    bottom: clamp(96px, 12vh, 140px); /* запас под нативный UI загрузки GMod снизу */
+    padding: 0 10.5% 16px;
     z-index: 4;
   }
   #tip {
@@ -288,6 +289,16 @@
   // Настройки
   var BG_INTERVAL = 5200; // мс между сменой сцены (фон + персонаж вместе)
 
+  // Cache-busting: версия ассетов. При деплое через GitHub Actions сюда
+  // подставляется SHA коммита (см. .github/workflows/pages.yml). Если выкладываешь
+  // вручную — меняй значение после каждой правки, иначе игроки увидят
+  // закэшированную старую версию. Пустая строка = без версии.
+  var ASSET_VER = '__COMMIT__';
+  function asset(url) {
+    if (!ASSET_VER) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + ASSET_VER;
+  }
+
   // ---------- Случайный сплэш (тот же список, что в меню) ----------
   var splashes = [
     "HELL IS NEAR",
@@ -386,7 +397,7 @@
     bgSeq.forEach(function (src, i) {
       var s = document.createElement('div');
       s.className = 'slide' + (i === 0 ? ' active' : '');
-      s.style.backgroundImage = "url('" + src + "')";
+      s.style.backgroundImage = "url('" + asset(src) + "')";
       bgHost.appendChild(s);
     });
     var bgSlides = bgHost.querySelectorAll('.slide');
@@ -404,7 +415,7 @@
       layer.appendChild(img);
       guyHost.appendChild(layer);
       guyLayers.push(layer);
-      autoCrop(src).then(function (url) {
+      autoCrop(asset(src)).then(function (url) {
         img.onload = function () { img.style.opacity = '1'; };
         img.src = url;
       });
@@ -598,7 +609,7 @@
         }
         return;
       }
-      bgm.src = TRACKS[track];
+      bgm.src = asset(TRACKS[track]);
       try { bgm.load(); } catch (e) {}
       play();
     }
