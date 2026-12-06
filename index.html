@@ -17,50 +17,98 @@
     -webkit-user-select: none;
   }
 
-  /* --- Фон: мягкое свечение + затемнение слева, как в меню --- */
-  .glow {
-    position: fixed;
-    width: 70vmax; height: 70vmax;
-    right: -20vmax; top: 50%;
-    transform: translateY(-50%);
-    background: radial-gradient(circle, rgba(110,70,255,0.10) 0%, rgba(110,70,255,0.03) 40%, transparent 70%);
-    pointer-events: none;
-  }
-  .shade {
-    position: fixed; inset: 0;
-    background: linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.18) 55%, rgba(0,0,0,0.05) 100%);
-    pointer-events: none;
-  }
+  /* =========================================================
+     GTA-СТИЛЬ: полноэкранная смена локаций (фоны из fon/)
+     + передний план с персонажами (guys/) + кинематографичная
+     виньетка и бренд Rasmodium.
+     ========================================================= */
 
-  /* --- Кольца Aperture на фоне --- */
-  .rings {
-    position: fixed;
-    right: -16vw; top: 50%;
-    transform: translateY(-50%);
-    width: 58vw; height: 58vw;
-    pointer-events: none;
-  }
-  .ring {
+  /* --- Слой 0: слайд-шоу фоновых локаций --- */
+  .bgslides { position: fixed; inset: 0; z-index: 0; background: #03060A; }
+  .slide {
     position: absolute; inset: 0;
-    border-radius: 50%;
-    border: 1px dashed rgba(255,255,255,0.05);
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    transform: scale(1.04);
+    animation: drift 26s ease-in-out infinite alternate;
   }
-  .ring.r2 { inset: 13%; border-color: rgba(110,70,255,0.14); animation: spin 90s linear infinite; }
-  .ring.r3 { inset: 27%; border-color: rgba(255,255,255,0.04); animation: spin 60s linear infinite reverse; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  .slide.active { opacity: 1; }
+  @keyframes drift {
+    from { transform: scale(1.04); }
+    to   { transform: scale(1.12); }
+  }
 
-  /* --- Шапка: бренд + сплэш + инфо о сервере --- */
-  header {
-    position: fixed;
-    left: 10.5%; top: 7%;
-    z-index: 2;
+  /* --- Слой 1: фирменный фиолетовый оттенок бренда --- */
+  .tint {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 82% 22%, rgba(110,70,255,0.16) 0%, rgba(110,70,255,0.04) 38%, transparent 62%),
+      linear-gradient(180deg, rgba(3,6,10,0.20) 0%, transparent 22%, transparent 70%, rgba(3,6,10,0.30) 100%);
   }
+
+  /* --- Слой 2: виньетка (затемнение углов, кинематографично) --- */
+  .vignette {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse 75% 75% at 50% 48%, transparent 52%, rgba(0,0,0,0.60) 100%);
+  }
+
+  /* --- Слой 3: передний план — один персонаж крупным планом (guys/) --- */
+  .fguys {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .guy-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    display: flex;
+    align-items: flex-end;          /* персонаж стоит у нижнего края */
+    justify-content: center;
+  }
+  .guy-layer.active { opacity: 1; }
+  .guy {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: contain;            /* заполняет экран целиком, без обрезки */
+    object-position: center bottom;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    filter: drop-shadow(0 26px 34px rgba(0,0,0,0.55));
+    animation: float 7s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+
+  /* --- Затемнение зон текста, чтобы бренд/прогресс читались поверх персонажа --- */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(3,6,10,0.70) 0%, rgba(3,6,10,0.20) 38%, transparent 68%),
+      linear-gradient(0deg, rgba(3,6,10,0.82) 0%, transparent 30%);
+  }
+
+  /* --- Слой 4: текст (бренд, советы, прогресс) --- */
+  header { position: fixed; left: 10.5%; top: 7%; z-index: 4; }
   h1 {
     font-size: clamp(52px, 8.5vw, 104px);
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1;
     color: #F5F6F7;
+    text-shadow: 0 4px 26px rgba(0,0,0,0.6);
   }
   h1 .accent { color: #6E46FF; }
 
@@ -70,7 +118,8 @@
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: #8B949E;
+    color: #C9CBD0;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.7);
   }
 
   .server { margin-top: 34px; }
@@ -78,48 +127,54 @@
     font-size: clamp(16px, 1.8vw, 21px);
     font-weight: 700;
     color: #F5F6F7;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.7);
   }
   #serverMeta {
     margin-top: 5px;
     font-size: clamp(10px, 1.1vw, 13px);
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #8B949E;
+    color: #C9CBD0;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.7);
   }
   #serverUrl {
     margin-top: 5px;
     font-size: 12px;
-    color: #6E46FF;
+    color: #9B7BFF;
     display: none;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.7);
   }
 
   /* --- Нижний блок: совет, статус, прогресс --- */
   .bottom {
     position: fixed;
     left: 0; right: 0; bottom: 0;
-    padding: 0 10.5% 30px;
-    z-index: 2;
+    padding: 0 10.5% 28px;
+    z-index: 4;
   }
   #tip {
     font-size: clamp(11px, 1.2vw, 14px);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #8B949E;
+    color: #C9CBD0;
     margin-bottom: 10px;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.8);
     transition: opacity 0.5s ease;
   }
-  #tip b { color: #6E46FF; font-weight: 700; }
+  #tip b { color: #9B7BFF; font-weight: 700; }
   #status {
     font-size: clamp(14px, 1.6vw, 18px);
     font-weight: 500;
     color: #F5F6F7;
     margin-bottom: 12px;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.85);
   }
   .bar {
     height: 6px;
-    background: rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.10);
     border-radius: 3px;
     overflow: hidden;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.6);
   }
   #fill {
     height: 100%; width: 0%;
@@ -144,7 +199,8 @@
     margin-top: 9px;
     font-size: 12px;
     letter-spacing: 0.08em;
-    color: #8B949E;
+    color: #C9CBD0;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.8);
   }
   #pct { color: #F5F6F7; font-weight: 700; }
 
@@ -152,10 +208,10 @@
   #muteBtn {
     position: fixed;
     top: 22px; right: 24px;
-    z-index: 3;
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.16);
-    color: #B2B5B8;
+    z-index: 5;
+    background: rgba(3,6,10,0.35);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #E6E7EA;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 11px;
     font-weight: 700;
@@ -163,20 +219,23 @@
     padding: 9px 15px;
     border-radius: 999px;
     cursor: pointer;
-    transition: color 0.2s, border-color 0.2s;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
   }
-  #muteBtn:hover { color: #F5F6F7; border-color: rgba(110,70,255,0.6); }
+  #muteBtn:hover { color: #F5F6F7; border-color: rgba(110,70,255,0.7); background: rgba(110,70,255,0.18); }
 </style>
 </head>
 <body>
 
-  <div class="glow"></div>
-  <div class="rings">
-    <div class="ring"></div>
-    <div class="ring r2"></div>
-    <div class="ring r3"></div>
-  </div>
-  <div class="shade"></div>
+  <!-- Слой 0: слайд-шоу локаций (заполняется из fon/) -->
+  <div class="bgslides" id="bgslides"></div>
+  <!-- Слой 1: фирменный оттенок -->
+  <div class="tint"></div>
+  <!-- Слой 2: виньетка -->
+  <div class="vignette"></div>
+  <!-- Слой 3: персонажи переднего плана (заполняется из guys/) -->
+  <div class="fguys" id="fguys"></div>
+  <!-- Слой 3.5: затемнение под текст -->
+  <div class="scrim"></div>
 
   <header>
     <h1><span class="accent">Ras</span>modium</h1>
@@ -201,15 +260,34 @@
   <button id="muteBtn">&#9834; MUSIC: ON</button>
 
   <!--
-    МУЗЫКА НА ФОНЕ:
-    Файл music.mp3 лежит рядом с этим index.html — больше ничего делать не нужно.
-    Скрипт ниже сам перебирает список TRACKS (music.mp3, music/GTA_V.mp3, music.ogg ...)
-    и включает первый найденный. Переименовал трек — допиши имя в начало TRACKS.
-    Громкость: VOLUME = 0.4 (0.0 — 1.0).
+    ФОНЫ И ПЕРСОНАЖИ ПЕРЕДНЕГО ПЛАНА:
+    - fon/*.jpg  — локации для слайд-шоу на фоне (как в GTA).
+    - guys/*.png — персонажи для переднего плана (как протагонисты GTA).
+                   Прозрачность вырезается в браузере автоматически, а
+                   показываются они ПО ОДНОМУ, крупным планом, сменяясь
+                   вместе с фоном. Просто кидай новый PNG в папку guys/ —
+                   он появится в случайной очереди показа.
+    Списки BACKGROUNDS и CHARACTERS ниже в <script> можно править вручную.
+    music.mp3 лежит рядом — музыка подхватится сама. Громкость: VOLUME = 0.4.
   -->
   <audio id="bgm" loop preload="auto" playsinline autoplay></audio>
 
 <script>
+  // ---------- Списки ассетов ----------
+  // Фоны: локации для слайд-шоу (порядок = очередь показа).
+  var BACKGROUNDS = [
+    'fon/b1.jpg', 'fon/b2.jpg', 'fon/b3.jpg', 'fon/b4.jpg',
+    'fon/b5.jpg', 'fon/b6.jpg', 'fon/b7.jpg', 'fon/b8.jpg'
+  ];
+  // Персонажи переднего плана: прозрачные PNG из папки guys/.
+  var CHARACTERS = [
+    'guys/1rm.png', 'guys/2di.png', 'guys/dil3.png',
+    'guys/sen5.png', 'guys/zig4.png'
+  ];
+
+  // Настройки
+  var BG_INTERVAL = 5200; // мс между сменой сцены (фон + персонаж вместе)
+
   // ---------- Случайный сплэш (тот же список, что в меню) ----------
   var splashes = [
     "HELL IS NEAR",
@@ -241,7 +319,118 @@
   showTip();
   setInterval(showTip, 6000);
 
-  // ---------- Garry's Mod Loading API ----------
+  // =========================================================
+  //  СЛУЧАЙНЫЙ ПОРЯДОК — каждый раз новая последовательность
+  // =========================================================
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  var bgSeq  = shuffle(BACKGROUNDS);   // перемешанный порядок локаций
+  var guySeq = shuffle(CHARACTERS);    // перемешанный порядок персонажей
+
+  // ---------- Авто-вырезка прозрачной области персонажа ----------
+  function autoCrop(src) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) { resolve(src); return; }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        var data;
+        try { data = ctx.getImageData(0, 0, w, h).data; }
+        catch (e) { resolve(src); return; }
+        var minX = w, minY = h, maxX = -1, maxY = -1;
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            if (data[(y * w + x) * 4 + 3] > 8) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < 0) { resolve(src); return; }
+        var pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.03) + 4;
+        minX = Math.max(0, minX - pad);
+        minY = Math.max(0, minY - pad);
+        maxX = Math.min(w - 1, maxX + pad);
+        maxY = Math.min(h - 1, maxY + pad);
+        var cw = maxX - minX + 1, ch = maxY - minY + 1;
+        var oc = document.createElement('canvas');
+        oc.width = cw; oc.height = ch;
+        oc.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+        try { resolve(oc.toDataURL('image/png')); }
+        catch (e) { resolve(src); }
+      };
+      img.onerror = function () { resolve(src); };
+      img.src = src;
+    });
+  }
+
+  // =========================================================
+  //  СЦЕНА: фон-локация + ОДИН персонаж крупным планом.
+  //  Меняются вместе: одна «смена» = новый фон + новый герой.
+  // =========================================================
+  (function buildScene() {
+    // --- Фон ---
+    var bgHost = document.getElementById('bgslides');
+    bgSeq.forEach(function (src, i) {
+      var s = document.createElement('div');
+      s.className = 'slide' + (i === 0 ? ' active' : '');
+      s.style.backgroundImage = "url('" + src + "')";
+      bgHost.appendChild(s);
+    });
+    var bgSlides = bgHost.querySelectorAll('.slide');
+
+    // --- Передний план: по одному персонажу слоями (кросс-фейд) ---
+    var guyHost = document.getElementById('fguys');
+    var guyLayers = [];
+    guySeq.forEach(function (src, i) {
+      var layer = document.createElement('div');
+      layer.className = 'guy-layer' + (i === 0 ? ' active' : '');
+      var img = document.createElement('img');
+      img.className = 'guy';
+      img.alt = '';
+      img.draggable = false;
+      layer.appendChild(img);
+      guyHost.appendChild(layer);
+      guyLayers.push(layer);
+      autoCrop(src).then(function (url) {
+        img.onload = function () { img.style.opacity = '1'; };
+        img.src = url;
+      });
+    });
+
+    // --- Единый таймер смены сцены (фон и герой переключаются синхронно) ---
+    if (bgSlides.length > 1 || guyLayers.length > 1) {
+      var bi = 0, gi = 0;
+      setInterval(function () {
+        if (bgSlides.length > 1) {
+          bgSlides[bi].classList.remove('active');
+          bi = (bi + 1) % bgSlides.length;
+          bgSlides[bi].classList.add('active');
+        }
+        if (guyLayers.length > 1) {
+          guyLayers[gi].classList.remove('active');
+          gi = (gi + 1) % guyLayers.length;
+          guyLayers[gi].classList.add('active');
+        }
+      }, BG_INTERVAL);
+    }
+  })();
+
+  // =========================================================
+  //  Garry's Mod Loading API
+  // =========================================================
   var fillEl    = document.getElementById('fill');
   var pctEl     = document.getElementById('pct');
   var filesEl   = document.getElementById('files');
@@ -322,7 +511,9 @@
     }, 120);
   }, 4000);
 
-  // ---------- Фоновая музыка ----------
+  // =========================================================
+  //  Фоновая музыка
+  // =========================================================
   (function () {
     var bgm = document.getElementById('bgm');
     var muteBtn = document.getElementById('muteBtn');
